@@ -1,0 +1,84 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Account {
+  id             String         @id
+  name           String
+  currency       String         @default("COP")
+  createdAt      String         @default(dbgenerated("datetime('now')")) @map("created_at")
+  categories     Category[]
+  transactions   Transaction[]
+  budgets        Budget[]
+  paymentMethods PaymentMethod[]
+
+  @@map("accounts")
+}
+
+model Category {
+  id           String        @id
+  accountId    String        @map("account_id")
+  name         String
+  kind         String
+  color        String?
+  isArchived   Int           @default(0) @map("is_archived")
+  createdAt    String        @default(dbgenerated("datetime('now')")) @map("created_at")
+  account      Account       @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  budgets      Budget[]
+
+  @@unique([accountId, name, kind])
+  @@map("categories")
+}
+
+model PaymentMethod {
+  id           String        @id
+  accountId    String        @map("account_id")
+  name         String
+  isArchived   Int           @default(0) @map("is_archived")
+  createdAt    String        @default(dbgenerated("datetime('now')")) @map("created_at")
+  account      Account       @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, name])
+  @@map("payment_methods")
+}
+
+model Transaction {
+  id            String   @id
+  accountId     String   @map("account_id")
+  categoryId    String   @map("category_id")
+  kind          String
+  amountCop     Int      @map("amount_cop")
+  occurredOn    String   @map("occurred_on")
+  description   String?
+  paymentMethod String?  @map("payment_method")
+  createdAt     String   @default(dbgenerated("datetime('now')")) @map("created_at")
+  updatedAt     String   @default(dbgenerated("datetime('now')")) @map("updated_at")
+  account       Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  category      Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@index([accountId, occurredOn(sort: Desc)], map: "transactions_account_date")
+  @@index([accountId, categoryId, occurredOn(sort: Desc)], map: "transactions_account_category_date")
+  @@map("transactions")
+}
+
+model Budget {
+  id         String   @id
+  accountId  String   @map("account_id")
+  categoryId String   @map("category_id")
+  year       Int
+  month      Int
+  amountCop  Int      @map("amount_cop")
+  createdAt  String   @default(dbgenerated("datetime('now')")) @map("created_at")
+  updatedAt  String   @default(dbgenerated("datetime('now')")) @map("updated_at")
+  account    Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, categoryId, year, month])
+  @@map("budgets")
+}

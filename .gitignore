@@ -6,6 +6,7 @@ dist/
 frontend/dist/
 frontend/.angular/
 backend/data/
+backend/src/generated/prisma/
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
