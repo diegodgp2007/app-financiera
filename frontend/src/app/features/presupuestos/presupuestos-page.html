@@ -1,12 +1,93 @@
-<div class="shell">
-  <main class="coming-soon">
-    <p class="eyebrow">PLANIFICACIÓN</p>
-    <h1>Presupuestos</h1>
-    <p class="subtitle">Pronto podrás definir límites por categoría y comparar tu plan con tus gastos.</p>
-    <section class="coming-card">
-      <span class="coming-icon" aria-hidden="true">▤</span>
-      <div><strong>Una mejor forma de planear</strong><p>Estamos preparando esta sección para que puedas organizar tus metas por categoría.</p></div>
-      <span class="coming-badge">PRÓXIMAMENTE</span>
-    </section>
-  </main>
-</div>
+<main class="budgets-page">
+  <section class="page-heading">
+    <div>
+      <p class="eyebrow">Planeación mensual</p>
+      <h1>Presupuestos</h1>
+      <p>Define límites de gasto por categoría y sigue cómo avanza el mes.</p>
+    </div>
+    <label class="month-picker">
+      <span>Mes del presupuesto</span>
+      <input type="month" [(ngModel)]="selectedMonth" (ngModelChange)="loadBudgets()" />
+    </label>
+  </section>
+
+  @if (error) {
+    <div class="notice error" role="alert">{{ error }}</div>
+  }
+
+  <section class="summary" aria-label="Resumen del mes">
+    <article class="summary-card">
+      <span>Presupuesto asignado</span>
+      <strong>{{ formatMoney(totalBudget) }}</strong>
+    </article>
+    <article class="summary-card">
+      <span>Gasto del mes</span>
+      <strong>{{ formatMoney(totalSpent) }}</strong>
+    </article>
+    <article class="summary-card">
+      <span>Disponible total</span>
+      <strong [class.over-budget]="totalAvailable < 0">{{ formatMoney(totalAvailable) }}</strong>
+    </article>
+  </section>
+
+  <section class="category-budgets">
+    <div class="section-heading">
+      <div>
+        <h2>Por categoría</h2>
+        <p>Los gastos reales se calculan con los movimientos registrados en el mes.</p>
+      </div>
+    </div>
+
+    @if (loading) {
+      <p class="empty-state">Cargando presupuestos…</p>
+    } @else if (!budgets.length) {
+      <p class="empty-state">No hay categorías de gasto activas para mostrar.</p>
+    } @else {
+      <div class="budget-list">
+        @for (item of budgets; track item.categoryId) {
+          <article class="budget-card">
+            <div class="budget-title">
+              <div>
+                <h3>{{ item.categoryName }}</h3>
+                <span class="spent-label">Gastado: {{ formatMoney(item.spent) }}</span>
+              </div>
+              @if (item.amount !== null) {
+                <span class="usage" [class.over-budget]="item.spent > item.amount">
+                  {{ item.spent > item.amount ? 'Excedido por ' + formatMoney(item.spent - item.amount) : formatMoney(item.amount - item.spent) + ' disponible' }}
+                </span>
+              }
+            </div>
+
+            @if (item.amount !== null) {
+              <div class="progress-track" role="progressbar" [attr.aria-valuenow]="progressWidth(item)" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="'Presupuesto usado en ' + item.categoryName">
+                <span [style.width.%]="progressWidth(item)" [class.progress-over]="item.spent > item.amount"></span>
+              </div>
+              <p class="progress-caption">{{ percentage(item) }}% usado · {{ formatMoney(item.amount) }} asignados</p>
+            } @else {
+              <p class="progress-caption">Aún no has asignado un presupuesto a esta categoría.</p>
+            }
+
+            <div class="budget-actions">
+              <label>
+                <span>{{ item.amount === null ? 'Presupuesto mensual' : 'Ajustar presupuesto' }}</span>
+                <div class="amount-input">
+                  <span>$</span>
+                  <input type="number" min="1" step="1" inputmode="numeric" placeholder="Ej. 300000" [(ngModel)]="item.amount" [name]="'budget-' + item.categoryId" />
+                  <span>COP</span>
+                </div>
+              </label>
+              <div class="buttons">
+                <button type="button" class="save-button" [disabled]="savingCategory === item.categoryId" (click)="saveBudget(item)">
+                  {{ savingCategory === item.categoryId ? 'Guardando…' : 'Guardar' }}
+                </button>
+                @if (item.id) {
+                  <button type="button" class="remove-button" (click)="removeBudget(item)">Quitar</button>
+                }
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </section>
+</main>

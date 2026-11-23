@@ -48,6 +48,14 @@ export interface TransactionInput {
   paymentMethod: PaymentMethod | '';
 }
 
+export interface Budget {
+  id: string | null;
+  categoryId: string;
+  categoryName: string;
+  amount: number | null;
+  spent: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
@@ -115,6 +123,18 @@ export class ApiService {
 
   deleteTransaction(id: string) {
     return this.http.delete<void>(`${this.baseUrl}/transactions/${id}`);
+  }
+
+  getBudgets(year: number, month: number) {
+    return this.http.get<Budget[]>(`${this.baseUrl}/budgets`, { params: { year, month } });
+  }
+
+  saveBudget(budget: { categoryId: string; year: number; month: number; amount: number }) {
+    return this.http.post<{ id: string }>(`${this.baseUrl}/budgets`, budget);
+  }
+
+  deleteBudget(id: string) {
+    return this.http.delete<void>(`${this.baseUrl}/budgets/${id}`);
   }
 
   getHealth(): Observable<ApiHealth> {

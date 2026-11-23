@@ -250,6 +250,52 @@ app.delete('/api/transactions/:id', async (req, res) => {
   return res.status(204).end();
 });
 
+app.get('/api/budgets', async (req, res) => {
+  const year = Number(req.query.year);
+  const month = Number(req.query.month);
+  if (!Number.isInteger(year) || year < 2000 || year > 2100 || !Number.isInteger(month) || month < 1 || month > 12) {
+    return res.status(400).json({ error: 'Selecciona un mes válido.' });
+  }
+  const start = `${year}-${String(month).padStart(2, '0')}-01`;
+  const end = `${year}-${String(month).padStart(2, '0')}-${String(new Date(Date.UTC(year, month, 0)).getUTCDate()).padStart(2, '0')}`;
+  const [categories, budgets, expenses] = await Promise.all([
+    prisma.category.findMany({ where: { accountId, kind: 'expense', isArchived: 0 }, orderBy: { name: 'asc' } }),
+    prisma.budget.findMany({ where: { accountId, year, month } }),
+    prisma.transaction.findMany({ where: { accountId, kind: 'expense', occurredOn: { gte: start, lte: end } }, select: { categoryId: true, amountCop: true } }),
+  ]);
+  const budgetByCategory = new Map(budgets.map((item) => [item.categoryId, item]));
+  const spentByCategory = new Map();
+  for (const item of expenses) spentByCategory.set(item.categoryId, (spentByCategory.get(item.categoryId) ?? 0) + item.amountCop);
+  return res.json(categories.map((category) => ({
+    id: budgetByCategory.get(category.id)?.id ?? null,
+    categoryId: category.id,
+    categoryName: category.name,
+    amount: budgetByCategory.get(category.id)?.amountCop ?? null,
+    spent: spentByCategory.get(category.id) ?? 0,
+  })));
+});
+
+app.post('/api/budgets', async (req, res) => {
+  const { categoryId, year, month, amount } = req.body ?? {};
+  if (typeof categoryId !== 'string' || !Number.isInteger(year) || year < 2000 || year > 2100 || !Number.isInteger(month) || month < 1 || month > 12 || !Number.isSafeInteger(amount) || amount <= 0) {
+    return res.status(400).json({ error: 'Indica una categoría, un mes y un presupuesto entero positivo en COP.' });
+  }
+  const category = await prisma.category.findFirst({ where: { id: categoryId, accountId, kind: 'expense', isArchived: 0 } });
+  if (!category) return res.status(400).json({ error: 'La categoría de gasto seleccionada no es válida.' });
+  const budget = await prisma.budget.upsert({
+    where: { accountId_categoryId_year_month: { accountId, categoryId, year, month } },
+    update: { amountCop: amount, updatedAt: new Date().toISOString() },
+    create: { id: randomUUID(), accountId, categoryId, year, month, amountCop: amount },
+  });
+  return res.json({ id: budget.id, categoryId, year, month, amount: budget.amountCop });
+});
+
+app.delete('/api/budgets/:id', async (req, res) => {
+  const result = await prisma.budget.deleteMany({ where: { id: req.params.id, accountId } });
+  if (!result.count) return res.status(404).json({ error: 'No se encontró el presupuesto.' });
+  return res.status(204).end();
+});
+
 await initializeDatabase();
 
 app.listen(port, () => {
