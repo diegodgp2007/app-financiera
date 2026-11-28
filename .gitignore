@@ -7,6 +7,7 @@ frontend/dist/
 frontend/.angular/
 backend/data/
 backend/src/generated/prisma/
+graphify-out/
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
