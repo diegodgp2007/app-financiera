@@ -1,12 +1,86 @@
-<div class="shell">
-  <main class="coming-soon">
-    <p class="eyebrow">ANÁLISIS FINANCIERO</p>
-    <h1>Informes</h1>
-    <p class="subtitle">Muy pronto podrás revisar resúmenes semanales y mensuales de tus finanzas.</p>
-    <section class="coming-card">
-      <span class="coming-icon" aria-hidden="true">▥</span>
-      <div><strong>Tus finanzas, con perspectiva</strong><p>Estamos preparando informes de ingresos, gastos, balance y categorías, con opción de descarga.</p></div>
-      <span class="coming-badge">PRÓXIMAMENTE</span>
+<main class="reports-page">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">ANÁLISIS FINANCIERO</p>
+      <h1>Informes</h1>
+      <p class="subtitle">Revisa tus ingresos, gastos y balance por periodo.</p>
+    </div>
+    <div class="period-switch" role="group" aria-label="Tipo de informe">
+      <button type="button" [class.active]="period === 'weekly'" [attr.aria-pressed]="period === 'weekly'" (click)="setPeriod('weekly')">Semanal</button>
+      <button type="button" [class.active]="period === 'monthly'" [attr.aria-pressed]="period === 'monthly'" (click)="setPeriod('monthly')">Mensual</button>
+    </div>
+  </header>
+
+  <section class="period-controls" aria-label="Periodo del informe">
+    <button class="arrow-button" type="button" [attr.aria-label]="period === 'weekly' ? 'Semana anterior' : 'Mes anterior'" (click)="changePeriod(-1)">‹</button>
+    <div class="period-selection">
+      @if (period === 'weekly') {
+        <label for="report-date">Elige un día de la semana</label>
+        <input id="report-date" type="date" [(ngModel)]="selectedDate" (ngModelChange)="loadReport()" />
+      } @else {
+        <label for="report-month">Mes del informe</label>
+        <input id="report-month" type="month" [(ngModel)]="selectedMonth" (ngModelChange)="loadReport()" />
+      }
+      @if (summary) {
+        <span class="period-label">{{ periodLabel }}</span>
+      }
+    </div>
+    <button class="arrow-button" type="button" [attr.aria-label]="period === 'weekly' ? 'Semana siguiente' : 'Mes siguiente'" (click)="changePeriod(1)">›</button>
+    <button class="today-button" type="button" (click)="goToCurrentPeriod()">Periodo actual</button>
+  </section>
+
+  @if (error) {
+    <div class="notice error" role="alert">{{ error }}</div>
+  }
+
+  @if (loading) {
+    <p class="state-message" role="status">Cargando informe…</p>
+  } @else if (summary) {
+    <section class="summary-grid" aria-label="Resumen financiero">
+      <article class="summary-card income-card">
+        <span>Ingresos</span>
+        <strong>{{ formatMoney(summary.income) }}</strong>
+      </article>
+      <article class="summary-card expense-card">
+        <span>Gastos</span>
+        <strong>{{ formatMoney(summary.expenses) }}</strong>
+      </article>
+      <article class="summary-card balance-card">
+        <span>Balance</span>
+        <strong [class.negative]="summary.balance < 0">{{ formatMoney(summary.balance) }}</strong>
+        <small>Ingresos menos gastos</small>
+      </article>
     </section>
-  </main>
-</div>
+
+    <section class="category-section">
+      <div class="section-heading">
+        <div>
+          <h2>Gastos por categoría</h2>
+          <p>Distribución de los gastos del periodo seleccionado.</p>
+        </div>
+        @if (summary.expenses > 0) {
+          <span class="total-expenses">Total {{ formatMoney(summary.expenses) }}</span>
+        }
+      </div>
+
+      @if (summary.expensesByCategory.length) {
+        <div class="category-list">
+          @for (category of summary.expensesByCategory; track category.categoryId) {
+            <article class="category-row">
+              <div class="category-details">
+                <strong>{{ category.categoryName }}</strong>
+                <span>{{ categoryShare(category.amount) }}%</span>
+              </div>
+              <div class="category-amount">{{ formatMoney(category.amount) }}</div>
+              <div class="category-track" role="progressbar" [attr.aria-valuenow]="categoryShare(category.amount)" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="categoryShare(category.amount) + '% de los gastos en ' + category.categoryName">
+                <span [style.width.%]="categoryShare(category.amount)"></span>
+              </div>
+            </article>
+          }
+        </div>
+      } @else {
+        <p class="empty-state">No hay gastos registrados en este periodo.</p>
+      }
+    </section>
+  }
+</main>

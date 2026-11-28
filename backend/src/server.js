@@ -296,6 +296,74 @@ app.delete('/api/budgets/:id', async (req, res) => {
   return res.status(204).end();
 });
 
+app.get('/api/reports/summary', async (req, res) => {
+  const period = req.query.period;
+  const date = typeof req.query.date === 'string' ? req.query.date : '';
+  if (period !== 'weekly' && period !== 'monthly') {
+    return res.status(400).json({ error: 'El periodo debe ser weekly o monthly.' });
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return res.status(400).json({ error: 'Indica una fecha válida en formato AAAA-MM-DD.' });
+  }
+  const [year, month, day] = date.split('-').map(Number);
+  const referenceDate = new Date(Date.UTC(year, month - 1, day));
+  if (referenceDate.getUTCFullYear() !== year || referenceDate.getUTCMonth() !== month - 1 || referenceDate.getUTCDate() !== day) {
+    return res.status(400).json({ error: 'La fecha indicada no existe.' });
+  }
+
+  let startDate;
+  let endDate;
+  if (period === 'weekly') {
+    const daysSinceMonday = (referenceDate.getUTCDay() + 6) % 7;
+    startDate = new Date(referenceDate);
+    startDate.setUTCDate(referenceDate.getUTCDate() - daysSinceMonday);
+    endDate = new Date(startDate);
+    endDate.setUTCDate(startDate.getUTCDate() + 6);
+  } else {
+    startDate = new Date(Date.UTC(year, month - 1, 1));
+    endDate = new Date(Date.UTC(year, month, 0));
+  }
+  const from = startDate.toISOString().slice(0, 10);
+  const to = endDate.toISOString().slice(0, 10);
+  const transactions = await prisma.transaction.findMany({
+    where: { accountId, occurredOn: { gte: from, lte: to } },
+    select: {
+      kind: true,
+      amountCop: true,
+      categoryId: true,
+      category: { select: { name: true } },
+    },
+  });
+
+  let income = 0;
+  let expenses = 0;
+  const expensesByCategory = new Map();
+  for (const transaction of transactions) {
+    if (transaction.kind === 'income') {
+      income += transaction.amountCop;
+    } else if (transaction.kind === 'expense') {
+      expenses += transaction.amountCop;
+      const current = expensesByCategory.get(transaction.categoryId) ?? {
+        categoryId: transaction.categoryId,
+        categoryName: transaction.category.name,
+        amount: 0,
+      };
+      current.amount += transaction.amountCop;
+      expensesByCategory.set(transaction.categoryId, current);
+    }
+  }
+
+  return res.json({
+    period,
+    from,
+    to,
+    income,
+    expenses,
+    balance: income - expenses,
+    expensesByCategory: [...expensesByCategory.values()].sort((a, b) => b.amount - a.amount),
+  });
+});
+
 await initializeDatabase();
 
 app.listen(port, () => {

@@ -56,6 +56,22 @@ export interface Budget {
   spent: number;
 }
 
+export type ReportPeriod = 'weekly' | 'monthly';
+
+export interface ReportSummary {
+  period: ReportPeriod;
+  from: string;
+  to: string;
+  income: number;
+  expenses: number;
+  balance: number;
+  expensesByCategory: Array<{
+    categoryId: string;
+    categoryName: string;
+    amount: number;
+  }>;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
@@ -135,6 +151,12 @@ export class ApiService {
 
   deleteBudget(id: string) {
     return this.http.delete<void>(`${this.baseUrl}/budgets/${id}`);
+  }
+
+  getReportSummary(period: ReportPeriod, date: string) {
+    return this.http.get<ReportSummary>(`${this.baseUrl}/reports/summary`, {
+      params: { period, date },
+    });
   }
 
   getHealth(): Observable<ApiHealth> {
