@@ -5,9 +5,12 @@
       <h1>Informes</h1>
       <p class="subtitle">Revisa tus ingresos, gastos y balance por periodo.</p>
     </div>
-    <div class="period-switch" role="group" aria-label="Tipo de informe">
-      <button type="button" [class.active]="period === 'weekly'" [attr.aria-pressed]="period === 'weekly'" (click)="setPeriod('weekly')">Semanal</button>
-      <button type="button" [class.active]="period === 'monthly'" [attr.aria-pressed]="period === 'monthly'" (click)="setPeriod('monthly')">Mensual</button>
+    <div class="heading-actions">
+      <div class="period-switch" role="group" aria-label="Tipo de informe">
+        <button type="button" [class.active]="period === 'weekly'" [attr.aria-pressed]="period === 'weekly'" (click)="setPeriod('weekly')">Semanal</button>
+        <button type="button" [class.active]="period === 'monthly'" [attr.aria-pressed]="period === 'monthly'" (click)="setPeriod('monthly')">Mensual</button>
+      </div>
+      <button class="pdf-button" type="button" [disabled]="!summary || loading" (click)="downloadPdf()">Descargar PDF</button>
     </div>
   </header>
 

@@ -55,7 +55,7 @@ Este documento registra el avance observado en el código y organiza el trabajo 
 - [x] Crear controles para elegir periodo y revisar periodos anteriores.
 - [x] Mostrar ingresos, gastos, balance y desglose de gastos por categoría en la pantalla.
 - [ ] Verificar endpoint y pantalla en ejecución.
-- [ ] Implementar descarga del informe como PDF.
+- [x] Implementar descarga del informe seleccionado como PDF.
 - [ ] Verificar que cálculos, límites de fechas y cifras coincidan con los movimientos.
 
 ### Experiencia y entrega
@@ -71,7 +71,7 @@ Este documento registra el avance observado en el código y organiza el trabajo 
 1. Terminar presupuestos: API, administración mensual y comparación con gasto real.
 2. **Informes — Parte 1:** agregar y conectar la API de resúmenes semanales y mensuales. La API ya está implementada; falta verificarla en ejecución.
 3. **Informes — Parte 2:** construir la pantalla y los controles de periodo. Implementada; falta verificación en ejecución.
-4. **Informes — Parte 3:** añadir exportación a PDF del informe seleccionado.
+4. **Informes — Parte 3:** añadir exportación a PDF del informe seleccionado. Implementada; falta verificación en ejecución.
 5. Revisar responsive, idioma, estados de carga/error/vacío y recorridos completos de la aplicación.
 6. Actualizar este documento y la documentación de ejecución con los cambios finales.
 
@@ -84,5 +84,6 @@ Este documento registra el avance observado en el código y organiza el trabajo 
 | 2026-11-22 | El resumen de presupuestos muestra el saldo y porcentaje por categoría, y el valor exacto excedido cuando se rebasa el límite. |
 | 2026-11-27 | Informes, parte 1: se agregó `GET /api/reports/summary` para resúmenes semanales y mensuales, y su método tipado en Angular. La verificación en ejecución queda pendiente. |
 | 2026-11-27 | Informes, parte 2: se conectó la pantalla a la API con selector semanal/mensual, navegación entre periodos, totales y desglose visual por categoría. Falta verificación en ejecución. |
+| 2026-11-28 | Informes, parte 3: se añadió la descarga del informe visible como PDF con resumen COP, periodo y detalle de gastos por categoría. Falta verificación en ejecución. |
 
 > Mantener este registro en cada avance: anotar fecha, funcionalidades completadas y cualquier decisión de alcance acordada.
